@@ -515,6 +515,7 @@ Fully implemented and verified:
 | 2026-09-21 | Changed frontend theme from dark glassmorphism to white-and-blue light theme | Only frontend/src/index.css modified. CSS variables, gradients, surfaces, sidebar, badges all updated. Frontend Docker image rebuilt and restarted. Verified build: 2448 modules, 7.37s. |
 | 2026-09-21 | Initialized Git repository, added .gitignore protecting secrets (.env) | Git repo initialized with default branch main, .gitignore created. |
 | 2026-09-21 | Added remote origin and pushed to GitHub | git remote add origin https://github.com/srividya-2007/soa_review.git, initial commit created and pushed to branch main. |
+| 2026-09-21 | Configured frontend for Vercel deployment | Added frontend/vercel.json (SPA rewrite rules), frontend/src/vite-env.d.ts, updated client.ts for VITE_API_BASE_URL support, validated production build (7.19s). |
 
 ---
 

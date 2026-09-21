@@ -1,7 +1,8 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
 
-const api = axios.create({ baseURL: '/api' })
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
+const api = axios.create({ baseURL: BASE_URL })
 
 // Attach JWT access token to every request
 api.interceptors.request.use((config) => {
@@ -20,7 +21,7 @@ api.interceptors.response.use(
       const { refreshToken, setAuth, logout } = useAuthStore.getState()
       if (refreshToken) {
         try {
-          const res = await axios.post('/api/auth/refresh', { refreshToken })
+          const res = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken })
           const { accessToken, refreshToken: newRefresh, userId, role } = res.data
           setAuth({ accessToken, refreshToken: newRefresh, userId, role })
           original.headers.Authorization = `Bearer ${accessToken}`
