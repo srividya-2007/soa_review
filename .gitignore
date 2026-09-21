@@ -1,0 +1,17 @@
+# Environment variables (contains local credentials)
+.env
+!.env.example
+
+# Build directories & dependencies
+**/target/
+**/node_modules/
+**/dist/
+**/build/
+
+# IDE & OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
