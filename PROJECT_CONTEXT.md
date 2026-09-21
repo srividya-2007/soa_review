@@ -17,6 +17,7 @@
 | **Database** | PostgreSQL 16 (separate DB per service) |
 | **Containerisation** | Docker Compose, multi-stage Maven Dockerfile builds |
 | **Service Communication** | REST/HTTP via Eureka load-balanced RestTemplate |
+| **Git Repository** | https://github.com/srividya-2007/soa_review.git (branch: main) |
 
 ---
 
@@ -24,8 +25,9 @@
 
 ```
 SOA_review/                         <- repo root
-+-- .env                            <- Runtime secrets/ports (DO NOT COMMIT)
++-- .env                            <- Runtime secrets/ports (DO NOT COMMIT, in .gitignore)
 +-- .env.example                    <- Template for .env
++-- .gitignore                      <- Ignores .env, target/, node_modules/, dist/, etc.
 +-- docker-compose.yml              <- Orchestrates all 9 containers
 +-- init-db.sql                     <- Creates 4 PostgreSQL databases on first run
 +-- README.md
@@ -511,6 +513,8 @@ Fully implemented and verified:
 | 2026-09-21 | Full E2E smoke test: register, login, listing, order, match, ledger verify | ALL PASSED |
 | 2026-09-21 | Created PROJECT_CONTEXT.md at repo root | This file, synchronized with actual state |
 | 2026-09-21 | Changed frontend theme from dark glassmorphism to white-and-blue light theme | Only frontend/src/index.css modified. CSS variables, gradients, surfaces, sidebar, badges all updated. Frontend Docker image rebuilt and restarted. Verified build: 2448 modules, 7.37s. |
+| 2026-09-21 | Initialized Git repository, added .gitignore protecting secrets (.env) | Git repo initialized with default branch main, .gitignore created. |
+| 2026-09-21 | Added remote origin and pushed to GitHub | git remote add origin https://github.com/srividya-2007/soa_review.git, initial commit created and pushed to branch main. |
 
 ---
 
