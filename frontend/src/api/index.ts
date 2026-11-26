@@ -1,17 +1,39 @@
 import api from './client'
 
 export const authApi = {
-  register: (data: { email: string; password: string; fullName: string }) =>
+  register: (data: { email: string; password: string; fullName: string; phone?: string; role: string }) =>
     api.post('/auth/register', data).then(r => r.data),
 
+  // Step 1: validate credentials → OTP dispatched
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data).then(r => r.data),
+
+  // Step 2: verify login OTP → JWT tokens returned
+  verifyLoginOtp: (email: string, otp: string) =>
+    api.post('/auth/verify-otp', { email, otp }).then(r => r.data),
+
+  // Resend login OTP (60s cooldown enforced server-side)
+  resendOtp: (email: string) =>
+    api.post('/auth/resend-otp', { email }).then(r => r.data),
 
   refresh: (refreshToken: string) =>
     api.post('/auth/refresh', { refreshToken }).then(r => r.data),
 
+  logout: () =>
+    api.post('/auth/logout').then(r => r.data),
+
   me: () =>
     api.get('/auth/me').then(r => r.data),
+
+  // JWT validation — Admin / Demo only
+  validateToken: (token: string) =>
+    api.post('/auth/validate', { token }).then(r => r.data),
+
+  adminGetUsers: () =>
+    api.get('/auth/admin/users').then(r => r.data),
+
+  adminGetStats: () =>
+    api.get('/auth/admin/stats').then(r => r.data),
 }
 
 export const prosumerApi = {

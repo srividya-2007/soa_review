@@ -9,6 +9,13 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Prosumex Auth-Service Security Configuration.
+ *
+ * JWT validation is performed entirely at the API Gateway level.
+ * This service trusts the X-User-Id and X-User-Role headers injected by the gateway.
+ * All endpoints are permitted here; the gateway enforces authentication on protected paths.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -19,17 +26,9 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/api/auth/register",
-                    "/api/auth/login",
-                    "/api/auth/refresh",
-                    "/actuator/**",
-                    "/v3/api-docs/**",
-                    "/swagger-ui/**"
-                ).permitAll()
-                .anyRequest().authenticated()
+                // All auth-service routes are open here — Gateway enforces JWT on protected paths
+                .anyRequest().permitAll()
             );
-        // JWT validation is done at the API Gateway; Auth Service trusts X-User-Id header
         return http.build();
     }
 

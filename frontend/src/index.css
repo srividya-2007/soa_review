@@ -30,6 +30,7 @@
   /* Text */
   --clr-text-100: #0f172a;
   --clr-text-300: #334155;
+  --clr-text-400: #475569;
   --clr-text-500: #64748b;
 
   /* Gradients */
@@ -243,10 +244,12 @@ a:hover { color: var(--clr-primary-dim); }
 
 /* ── Grid layouts ────────────────────────────────────────────────────────── */
 .grid-cards { display: grid; gap: var(--space-lg); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
 .grid-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 1300px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 1100px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 700px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
 
 /* ── Page header ─────────────────────────────────────────────────────────── */
 .page-header {
@@ -459,8 +462,9 @@ tbody td { padding: var(--space-md); font-size: 0.875rem; vertical-align: middle
 .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── Micro-animations ────────────────────────────────────────────────────── */
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-.fade-in { animation: fadeIn 0.3s ease forwards; }
+/* Opacity-only fadeIn avoids creating a transformed containing block that clips fixed modals */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fadeIn 0.25s ease forwards; }
 
 @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(29,111,204,0.25); } 50% { box-shadow: 0 0 0 8px rgba(29,111,204,0); } }
 .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
@@ -480,10 +484,17 @@ tbody td { padding: var(--space-md); font-size: 0.875rem; vertical-align: middle
   background: rgba(15,23,42,0.45);
   backdrop-filter: blur(4px);
   display: flex; align-items: center; justify-content: center;
-  z-index: 200;
+  z-index: 999;
   padding: var(--space-md);
+  overflow-y: auto;
 }
-.modal { width: 100%; max-width: 480px; }
+.modal {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
 
 /* ── Pagination ──────────────────────────────────────────────────────────── */
 .pagination {

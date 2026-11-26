@@ -34,7 +34,16 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATHS = List.of(
             "/api/auth/register",
             "/api/auth/login",
-            "/api/auth/refresh"
+            "/api/auth/verify-otp",
+            "/api/auth/resend-otp",
+            "/api/auth/logout",
+            "/api/auth/refresh",
+            "/api/auth/validate",
+            "/api/auth/otp/send",
+            "/api/auth/otp/verify",
+            "/actuator",
+            "/v3/api-docs",
+            "/swagger-ui"
     );
 
     @Value("${jwt.secret}")

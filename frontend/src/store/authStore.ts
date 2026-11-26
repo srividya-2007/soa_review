@@ -15,6 +15,7 @@ interface AuthState {
     role: string
     fullName?: string
   }) => void
+  setFullName: (fullName: string) => void
   logout: () => void
 }
 
@@ -30,6 +31,8 @@ export const useAuthStore = create<AuthState>()(
 
       setAuth: ({ accessToken, refreshToken, userId, role, fullName }) =>
         set({ accessToken, refreshToken, userId, role, fullName: fullName ?? null, isAuthenticated: true }),
+
+      setFullName: (fullName) => set({ fullName }),
 
       logout: () =>
         set({ accessToken: null, refreshToken: null, userId: null, role: null, fullName: null, isAuthenticated: false }),

@@ -67,4 +67,13 @@ public class JwtUtil {
     public long getAccessTtlSeconds() {
         return ACCESS_TTL_MS / 1000;
     }
+
+    /** Parse and validate a token; throws JwtException on failure (including ExpiredJwtException). */
+    public Claims parseAndValidate(String token) {
+        return Jwts.parser()
+                .verifyWith(key())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
 }

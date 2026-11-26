@@ -42,6 +42,10 @@ export default function TelemetryPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['telemetry'] })
       qc.invalidateQueries({ queryKey: ['telemetry-summary'] })
+      qc.invalidateQueries({ queryKey: ['telemetry-history'] })
+      qc.invalidateQueries({ queryKey: ['telemetry-latest'] })
+      qc.invalidateQueries({ queryKey: ['my-profile'] })
+      qc.invalidateQueries({ queryKey: ['profile'] })
       reset()
       setShowForm(false)
     },
@@ -51,9 +55,9 @@ export default function TelemetryPage() {
   const chartData = data?.content
     ? [...data.content].reverse().map((r: any) => ({
         time: new Date(r.recordedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        generated: Number(r.generatedKwh).toFixed(2),
-        consumed: Number(r.consumedKwh).toFixed(2),
-        net: Number(r.netKwh).toFixed(2),
+        generated: Number(Number(r.generatedKwh).toFixed(2)),
+        consumed: Number(Number(r.consumedKwh).toFixed(2)),
+        net: Number(Number(r.netKwh).toFixed(2)),
       }))
     : []
 
@@ -149,7 +153,9 @@ export default function TelemetryPage() {
                   <option value="METER">METER</option>
                 </select>
               </div>
-              {ingestMutation.isError && <ErrorMessage message="Failed to ingest reading." />}
+              {ingestMutation.isError && (
+                <ErrorMessage message={(ingestMutation.error as any)?.response?.data?.message || (ingestMutation.error as any)?.response?.data?.error || 'Failed to ingest reading.'} />
+              )}
               <div className="flex gap-md mt-md">
                 <button type="button" className="btn btn-secondary w-full" onClick={() => setShowForm(false)}>Cancel</button>
                 <button id="telemetry-submit" type="submit" className="btn btn-primary w-full"

@@ -34,7 +34,13 @@ public class User {
         if (role == null) role = Role.PROSUMER;
     }
 
-    public enum Role { PROSUMER, ADMIN }
+    public enum Role { PROSUMER, CONSUMER, ADMIN }
+
+    @Column
+    private String phone;
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 
     // ── Getters & Setters ────────────────────────────────────────────────────
     public UUID getId() { return id; }

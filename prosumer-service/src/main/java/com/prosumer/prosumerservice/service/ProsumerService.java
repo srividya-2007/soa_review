@@ -65,11 +65,24 @@ public class ProsumerService {
         return profileRepo.save(p);
     }
 
+    private ProsumerProfile getOrCreateDefaultProfile(UUID userId) {
+        return profileRepo.findByUserId(userId).orElseGet(() -> {
+            ProsumerProfile p = new ProsumerProfile();
+            p.setUserId(userId);
+            p.setFullName("Prosumer");
+            p.setAddress("Default Solar Site");
+            p.setGridConnectionId("GRID-" + userId.toString().substring(0, 8).toUpperCase());
+            p.setSolarCapacityKw(new BigDecimal("5.000"));
+            p.setBatteryCapacityKwh(new BigDecimal("10.000"));
+            return profileRepo.save(p);
+        });
+    }
+
     // ── Telemetry ────────────────────────────────────────────────────────────
 
     @Transactional
     public TelemetryReading ingestReading(UUID userId, TelemetryRequest req) {
-        ProsumerProfile profile = getProfileByUserId(userId);
+        ProsumerProfile profile = getOrCreateDefaultProfile(userId);
         TelemetryReading reading = new TelemetryReading();
         reading.setProsumerId(profile.getId());
         reading.setGeneratedKwh(req.generatedKwh());
@@ -80,12 +93,15 @@ public class ProsumerService {
     }
 
     public Page<TelemetryReading> getReadings(UUID userId, LocalDateTime from, LocalDateTime to, Pageable pageable) {
-        ProsumerProfile profile = getProfileByUserId(userId);
-        if (from != null && to != null) {
-            return telemetryRepo.findByProsumerIdAndRecordedAtBetweenOrderByRecordedAtDesc(
-                    profile.getId(), from, to, pageable);
-        }
-        return telemetryRepo.findByProsumerIdOrderByRecordedAtDesc(profile.getId(), pageable);
+        return profileRepo.findByUserId(userId)
+                .map(profile -> {
+                    if (from != null && to != null) {
+                        return telemetryRepo.findByProsumerIdAndRecordedAtBetweenOrderByRecordedAtDesc(
+                                profile.getId(), from, to, pageable);
+                    }
+                    return telemetryRepo.findByProsumerIdOrderByRecordedAtDesc(profile.getId(), pageable);
+                })
+                .orElseGet(() -> Page.empty(pageable));
     }
 
     public TelemetryReading getLatestReading(UUID userId) {
@@ -102,13 +118,16 @@ public class ProsumerService {
     }
 
     public TelemetrySummaryResponse getSummary(UUID userId) {
-        ProsumerProfile profile = getProfileByUserId(userId);
-        UUID pid = profile.getId();
-        BigDecimal totalGenerated = telemetryRepo.sumGeneratedByProsumerId(pid);
-        BigDecimal totalConsumed  = telemetryRepo.sumConsumedByProsumerId(pid);
-        BigDecimal surplus = telemetryRepo.findTopByProsumerIdOrderByRecordedAtDesc(pid)
-                .map(r -> r.getNetKwh().max(BigDecimal.ZERO))
-                .orElse(BigDecimal.ZERO);
-        return new TelemetrySummaryResponse(totalGenerated, totalConsumed, surplus);
+        return profileRepo.findByUserId(userId)
+                .map(profile -> {
+                    UUID pid = profile.getId();
+                    BigDecimal totalGenerated = telemetryRepo.sumGeneratedByProsumerId(pid);
+                    BigDecimal totalConsumed  = telemetryRepo.sumConsumedByProsumerId(pid);
+                    BigDecimal surplus = telemetryRepo.findTopByProsumerIdOrderByRecordedAtDesc(pid)
+                            .map(r -> r.getNetKwh().max(BigDecimal.ZERO))
+                            .orElse(BigDecimal.ZERO);
+                    return new TelemetrySummaryResponse(totalGenerated, totalConsumed, surplus);
+                })
+                .orElseGet(() -> new TelemetrySummaryResponse(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO));
     }
 }

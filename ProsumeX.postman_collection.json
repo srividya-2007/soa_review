@@ -1,0 +1,563 @@
+{
+	"info": {
+		"_postman_id": "prosumex-soa-collection-v1",
+		"name": "ProsumeX — Microservices & SOA API Collection",
+		"description": "Postman collection for ProsumeX Peer Energy Trading Platform. Covers Eureka discovery, Spring Cloud API Gateway, JWT authentication, Prosumer telemetry, FIFO market matching, and SHA-256 hash-chain ledger verification.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "order_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "listing_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Authentication (JWT)",
+			"item": [
+				{
+					"name": "Login as Alice (Auto-saves JWT Token)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.accessToken) {",
+									"    pm.collectionVariables.set('jwt_token', jsonData.accessToken);",
+									"    console.log('JWT Token successfully stored in collection variable!');",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"alice@prosumex.com\",\n    \"password\": \"pass123456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						},
+						"description": "Authenticates user Alice. The test script automatically captures the returned access token into the {{jwt_token}} variable for all other requests."
+					}
+				},
+				{
+					"name": "Login as Bob",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"bob@prosumex.com\",\n    \"password\": \"pass123456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Register New User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"reviewer@prosumex.com\",\n    \"password\": \"reviewer123\",\n    \"fullName\": \"SOA Reviewer\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Get Current User Profile (/api/auth/me)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "me"]
+						}
+					}
+				},
+				{
+					"name": "JWT Token Validate",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"token\": \"{{jwt_token}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/validate",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "validate"]
+						},
+						"description": "Validate JWT. Returns claims. No auth required. valid:false for expired/invalid tokens."
+					}
+				},
+				{
+					"name": "OTP — Send (Dev Mode)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"alice@prosumex.com\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/otp/send",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "otp", "send"]
+						},
+						"description": "Generate OTP. Response includes devOtp in dev mode. OTP expires in 5 minutes."
+					}
+				},
+				{
+					"name": "OTP — Verify",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"alice@prosumex.com\",\n    \"otp\": \"123456\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/otp/verify",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "otp", "verify"]
+						},
+						"description": "Verify OTP. Replace 123456 with the devOtp from the send response."
+					}
+				},
+				{
+					"name": "Register Consumer User",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"consumer@example.com\",\n    \"password\": \"consumer123\",\n    \"fullName\": \"Test Consumer\",\n    \"phone\": \"+91 9000000000\",\n    \"role\": \"CONSUMER\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "register"]
+						},
+						"description": "Register CONSUMER role. ADMIN is blocked from public signup."
+					}
+				},
+				{
+					"name": "Admin — Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{jwt_token}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/admin/users",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "admin", "users"]
+						},
+						"description": "List all users. Requires ADMIN role JWT. Returns 403 for non-admin."
+					}
+				},
+				{
+					"name": "Admin — User Statistics",
+					"request": {
+						"method": "GET",
+						"header": [{"key": "Authorization", "value": "Bearer {{jwt_token}}"}],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/admin/stats",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "admin", "stats"]
+						},
+						"description": "Platform user stats. Requires ADMIN role."
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Prosumer & Telemetry Service",
+			"item": [
+				{
+					"name": "Get Own Prosumer Profile",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/prosumer/profile/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "prosumer", "profile", "me"]
+						}
+					}
+				},
+				{
+					"name": "Create or Update Profile",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"address\": \"100 Renewable Boulevard\",\n    \"gridConnectionId\": \"GRID-SOLAR-77\",\n    \"solarCapacityKw\": 8.5,\n    \"batteryCapacityKwh\": 15.0\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/prosumer/profile",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "prosumer", "profile"]
+						}
+					}
+				},
+				{
+					"name": "Ingest Smart Meter Telemetry (Creates Surplus)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"generatedKwh\": 25.0,\n    \"consumedKwh\": 8.0,\n    \"source\": \"SIMULATED\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/prosumer/telemetry",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "prosumer", "telemetry"]
+						}
+					}
+				},
+				{
+					"name": "Get Telemetry Summary (Generation, Consumption, Surplus)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/prosumer/telemetry/summary",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "prosumer", "telemetry", "summary"]
+						}
+					}
+				},
+				{
+					"name": "Get Latest Telemetry Reading",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/prosumer/telemetry/latest",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "prosumer", "telemetry", "latest"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Market Service (Listings, Orders, Matching)",
+			"item": [
+				{
+					"name": "Create Energy Listing (Seller)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.id) {",
+									"    pm.collectionVariables.set('listing_id', jsonData.id);",
+									"    console.log('Saved listing_id:', jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"energyAmountKwh\": 10.0,\n    \"pricePerKwh\": 5.50\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/market/listings",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "market", "listings"]
+						}
+					}
+				},
+				{
+					"name": "Get Open Energy Listings",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/market/listings",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "market", "listings"]
+						}
+					}
+				},
+				{
+					"name": "Create Buy Order (Buyer)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.id) {",
+									"    pm.collectionVariables.set('order_id', jsonData.id);",
+									"    console.log('Saved order_id:', jsonData.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"requestedEnergyKwh\": 10.0,\n    \"maximumPricePerKwh\": 6.00\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/market/orders",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "market", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Get My Orders",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/market/orders",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "market", "orders"]
+						}
+					}
+				},
+				{
+					"name": "Trigger FIFO Matching Algorithm",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/market/orders/{{order_id}}/match",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "market", "orders", "{{order_id}}", "match"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Settlement & Cryptographic Ledger (DTI)",
+			"item": [
+				{
+					"name": "Get Settlements List",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/settlement/settlements",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "settlement", "settlements"]
+						}
+					}
+				},
+				{
+					"name": "View Audit Ledger (Hash-Chained Entries)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/settlement/ledger",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "settlement", "ledger"]
+						}
+					}
+				},
+				{
+					"name": "Verify Hash Chain Integrity (SHOW REVIEWER)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{jwt_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/settlement/verify",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "settlement", "verify"]
+						},
+						"description": "Traverses the SHA-256 hash-chain starting from genesis hash (64 zeros) and verifies that every transaction's previousHash matches. Returns status: VALID."
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Architecture & Discovery Health",
+			"item": [
+				{
+					"name": "API Gateway Health",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "http://localhost:8080/actuator/health",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8080",
+							"path": ["actuator", "health"]
+						}
+					}
+				},
+				{
+					"name": "Eureka Registered Applications",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:8761/eureka/apps",
+							"protocol": "http",
+							"host": ["localhost"],
+							"port": "8761",
+							"path": ["eureka", "apps"]
+						}
+					}
+				}
+			]
+		}
+	]
+}
