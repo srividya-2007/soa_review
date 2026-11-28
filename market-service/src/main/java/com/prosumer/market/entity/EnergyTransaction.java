@@ -52,6 +52,7 @@ public class EnergyTransaction {
 
     // ── Getters & Setters ────────────────────────────────────────────────────
     public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
     public UUID getOrderId() { return orderId; }
     public void setOrderId(UUID orderId) { this.orderId = orderId; }
     public UUID getListingId() { return listingId; }

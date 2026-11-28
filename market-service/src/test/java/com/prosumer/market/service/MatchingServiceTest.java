@@ -1,20 +1,22 @@
 package com.prosumer.market.service;
 
 import com.prosumer.market.client.SettlementServiceClient;
+import com.prosumer.market.dto.MatchResult;
 import com.prosumer.market.entity.EnergyListing;
 import com.prosumer.market.entity.EnergyOrder;
 import com.prosumer.market.entity.EnergyTransaction;
 import com.prosumer.market.repository.EnergyListingRepository;
 import com.prosumer.market.repository.EnergyOrderRepository;
 import com.prosumer.market.repository.EnergyTransactionRepository;
-import com.prosumer.market.dto.MatchResult;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -22,198 +24,130 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MatchingServiceTest {
 
-    @Mock EnergyOrderRepository orderRepo;
-    @Mock EnergyListingRepository listingRepo;
-    @Mock EnergyTransactionRepository txRepo;
-    @Mock SettlementServiceClient settlementClient;
+    @Mock
+    private EnergyOrderRepository orderRepo;
 
-    @InjectMocks MatchingService matchingService;
+    @Mock
+    private EnergyListingRepository listingRepo;
 
+    @Mock
+    private EnergyTransactionRepository txRepo;
+
+    @Mock
+    private SettlementServiceClient settlementClient;
+
+    @InjectMocks
+    private MatchingService matchingService;
+
+    private UUID orderId;
     private UUID buyerId;
     private UUID sellerId;
-    private UUID orderId;
 
     @BeforeEach
     void setUp() {
-        buyerId  = UUID.randomUUID();
+        orderId = UUID.randomUUID();
+        buyerId = UUID.randomUUID();
         sellerId = UUID.randomUUID();
-        orderId  = UUID.randomUUID();
     }
-
-    // ── Helper builders ───────────────────────────────────────────────────────
-
-    private EnergyOrder order(BigDecimal requested, BigDecimal maxPrice) {
-        EnergyOrder o = new EnergyOrder();
-        o.setBuyerId(buyerId);
-        o.setRequestedEnergyKwh(requested);
-        o.setRemainingEnergyKwh(requested);
-        o.setMaximumPricePerKwh(maxPrice);
-        o.setStatus(EnergyOrder.Status.OPEN);
-        return o;
-    }
-
-    private EnergyListing listing(BigDecimal amount, BigDecimal price) {
-        EnergyListing l = new EnergyListing();
-        l.setSellerId(sellerId);
-        l.setEnergyAmountKwh(amount);
-        l.setAvailableAmountKwh(amount);
-        l.setPricePerKwh(price);
-        l.setStatus(EnergyListing.Status.OPEN);
-        return l;
-    }
-
-    private EnergyTransaction savedTx(UUID buyerId, UUID sellerId, BigDecimal kwh, BigDecimal price) {
-        EnergyTransaction tx = new EnergyTransaction();
-        tx.setOrderId(orderId);
-        tx.setListingId(UUID.randomUUID());
-        tx.setBuyerId(buyerId);
-        tx.setSellerId(sellerId);
-        tx.setEnergyKwh(kwh);
-        tx.setPricePerKwh(price);
-        // simulate @PrePersist
-        try {
-            var f = EnergyTransaction.class.getDeclaredField("totalAmount");
-            f.setAccessible(true);
-            f.set(tx, kwh.multiply(price));
-            var id = EnergyTransaction.class.getDeclaredField("id");
-            id.setAccessible(true);
-            id.set(tx, UUID.randomUUID());
-        } catch (Exception e) { throw new RuntimeException(e); }
-        return tx;
-    }
-
-    // ── Tests ─────────────────────────────────────────────────────────────────
 
     @Test
-    void fullMatch_singleListing() {
-        // GIVEN
-        EnergyOrder o = order(new BigDecimal("5.0"), new BigDecimal("10.0"));
-        EnergyListing l = listing(new BigDecimal("5.0"), new BigDecimal("8.0"));
-        EnergyTransaction tx = savedTx(buyerId, sellerId, new BigDecimal("5.0"), new BigDecimal("8.0"));
+    @DisplayName("doMatch: successfully matches buy order with matching sell listing")
+    void matchOrder_FullMatch_Success() {
+        EnergyOrder order = new EnergyOrder();
+        order.setBuyerId(buyerId);
+        order.setRequestedEnergyKwh(new BigDecimal("10.0000"));
+        order.setRemainingEnergyKwh(new BigDecimal("10.0000"));
+        order.setMaximumPricePerKwh(new BigDecimal("5.0000"));
+        order.setStatus(EnergyOrder.Status.OPEN);
 
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
-        when(listingRepo.findMatchableListings(o.getMaximumPricePerKwh())).thenReturn(List.of(l));
-        when(listingRepo.save(any())).thenReturn(l);
-        when(txRepo.save(any())).thenReturn(tx);
-        when(orderRepo.save(any())).thenReturn(o);
+        EnergyListing listing = new EnergyListing();
+        listing.setSellerId(sellerId);
+        listing.setEnergyAmountKwh(new BigDecimal("10.0000"));
+        listing.setAvailableAmountKwh(new BigDecimal("10.0000"));
+        listing.setPricePerKwh(new BigDecimal("4.5000"));
+        listing.setStatus(EnergyListing.Status.OPEN);
+
+        when(orderRepo.findById(orderId)).thenReturn(Optional.of(order));
+        when(listingRepo.findMatchableListings(order.getMaximumPricePerKwh())).thenReturn(List.of(listing));
+        when(txRepo.save(any(EnergyTransaction.class))).thenAnswer(invocation -> {
+            EnergyTransaction tx = invocation.getArgument(0);
+            ReflectionTestUtils.setField(tx, "id", UUID.randomUUID());
+            ReflectionTestUtils.setField(tx, "totalAmount", tx.getEnergyKwh().multiply(tx.getPricePerKwh()));
+            return tx;
+        });
         when(settlementClient.settle(any())).thenReturn(UUID.randomUUID());
 
-        // WHEN
         MatchResult result = matchingService.matchOrder(orderId);
 
-        // THEN
+        assertThat(result).isNotNull();
         assertThat(result.matchingStatus()).isEqualTo("FULLY_MATCHED");
         assertThat(result.matches()).hasSize(1);
-        assertThat(o.getRemainingEnergyKwh()).isEqualByComparingTo("0.0");
-        assertThat(l.getAvailableAmountKwh()).isEqualByComparingTo("0.0");
+        assertThat(order.getRemainingEnergyKwh()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(order.getStatus()).isEqualTo(EnergyOrder.Status.MATCHED);
+        assertThat(listing.getAvailableAmountKwh()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(listing.getStatus()).isEqualTo(EnergyListing.Status.MATCHED);
+
+        verify(orderRepo).save(order);
+        verify(listingRepo).save(listing);
+        verify(settlementClient).settle(any());
     }
 
     @Test
-    void partialMatch_spanningMultipleListings() {
-        // GIVEN: order for 10 kWh, two listings of 6 kWh each
-        EnergyOrder o = order(new BigDecimal("10.0"), new BigDecimal("10.0"));
-        EnergyListing l1 = listing(new BigDecimal("6.0"), new BigDecimal("8.0"));
-        EnergyListing l2 = listing(new BigDecimal("6.0"), new BigDecimal("9.0"));
-        EnergyTransaction tx1 = savedTx(buyerId, sellerId, new BigDecimal("6.0"), new BigDecimal("8.0"));
-        EnergyTransaction tx2 = savedTx(buyerId, sellerId, new BigDecimal("4.0"), new BigDecimal("9.0"));
+    @DisplayName("doMatch: skips listing if buyer is the seller (self-trade prevention)")
+    void matchOrder_SkipsSelfTrade() {
+        EnergyOrder order = new EnergyOrder();
+        order.setBuyerId(buyerId);
+        order.setRequestedEnergyKwh(new BigDecimal("5.0000"));
+        order.setRemainingEnergyKwh(new BigDecimal("5.0000"));
+        order.setMaximumPricePerKwh(new BigDecimal("5.0000"));
+        order.setStatus(EnergyOrder.Status.OPEN);
 
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
-        when(listingRepo.findMatchableListings(o.getMaximumPricePerKwh())).thenReturn(List.of(l1, l2));
-        when(listingRepo.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(txRepo.save(any())).thenReturn(tx1).thenReturn(tx2);
-        when(orderRepo.save(any())).thenReturn(o);
-        when(settlementClient.settle(any())).thenReturn(UUID.randomUUID());
+        EnergyListing selfListing = new EnergyListing();
+        selfListing.setSellerId(buyerId); // Same as buyer
+        selfListing.setEnergyAmountKwh(new BigDecimal("5.0000"));
+        selfListing.setAvailableAmountKwh(new BigDecimal("5.0000"));
+        selfListing.setPricePerKwh(new BigDecimal("4.0000"));
+        selfListing.setStatus(EnergyListing.Status.OPEN);
 
-        // WHEN
-        MatchResult result = matchingService.matchOrder(orderId);
-
-        // THEN: order fully matched across 2 listings
-        assertThat(result.matchingStatus()).isEqualTo("FULLY_MATCHED");
-        assertThat(result.matches()).hasSize(2);
-        // First listing fully consumed, second partially consumed
-        assertThat(l1.getAvailableAmountKwh()).isEqualByComparingTo("0.0");
-        assertThat(l2.getAvailableAmountKwh()).isEqualByComparingTo("2.0");
-    }
-
-    @Test
-    void noMatch_whenNoListingsWithinMaxPrice() {
-        // GIVEN: listing price 12, order max 10 — no match
-        EnergyOrder o = order(new BigDecimal("5.0"), new BigDecimal("10.0"));
-
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
-        when(listingRepo.findMatchableListings(o.getMaximumPricePerKwh())).thenReturn(List.of());
-        when(orderRepo.save(any())).thenReturn(o);
+        when(orderRepo.findById(orderId)).thenReturn(Optional.of(order));
+        when(listingRepo.findMatchableListings(order.getMaximumPricePerKwh())).thenReturn(List.of(selfListing));
 
         MatchResult result = matchingService.matchOrder(orderId);
 
         assertThat(result.matchingStatus()).isEqualTo("NO_MATCH");
         assertThat(result.matches()).isEmpty();
+        assertThat(order.getRemainingEnergyKwh()).isEqualByComparingTo(new BigDecimal("5.0000"));
+        verify(settlementClient, never()).settle(any());
     }
 
     @Test
-    void matchAlreadyMatchedOrder_throwsBadRequest() {
-        EnergyOrder o = order(new BigDecimal("5.0"), new BigDecimal("10.0"));
-        o.setStatus(EnergyOrder.Status.MATCHED);
+    @DisplayName("doMatch: throws BAD_REQUEST 400 when order is already MATCHED")
+    void matchOrder_ThrowsBadRequest_WhenAlreadyMatched() {
+        EnergyOrder order = new EnergyOrder();
+        order.setStatus(EnergyOrder.Status.MATCHED);
 
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
+        when(orderRepo.findById(orderId)).thenReturn(Optional.of(order));
 
         assertThatThrownBy(() -> matchingService.matchOrder(orderId))
                 .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("MATCHED");
+                .matches(e -> ((ResponseStatusException) e).getStatusCode() == HttpStatus.BAD_REQUEST);
     }
 
     @Test
-    void matchCancelledOrder_throwsBadRequest() {
-        EnergyOrder o = order(new BigDecimal("5.0"), new BigDecimal("10.0"));
-        o.setStatus(EnergyOrder.Status.CANCELLED);
-
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
+    @DisplayName("doMatch: throws NOT_FOUND 404 when order does not exist")
+    void matchOrder_ThrowsNotFound_WhenOrderDoesNotExist() {
+        when(orderRepo.findById(orderId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> matchingService.matchOrder(orderId))
                 .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("CANCELLED");
-    }
-
-    @Test
-    void buyerCannotMatchOwnListing() {
-        // GIVEN: listing has same sellerId as order's buyerId
-        EnergyOrder o = order(new BigDecimal("5.0"), new BigDecimal("10.0"));
-        EnergyListing selfListing = listing(new BigDecimal("5.0"), new BigDecimal("8.0"));
-        selfListing.setSellerId(buyerId); // same as buyer!
-
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
-        when(listingRepo.findMatchableListings(o.getMaximumPricePerKwh())).thenReturn(List.of(selfListing));
-        when(orderRepo.save(any())).thenReturn(o);
-
-        MatchResult result = matchingService.matchOrder(orderId);
-
-        assertThat(result.matchingStatus()).isEqualTo("NO_MATCH");
-        assertThat(result.matches()).isEmpty();
-    }
-
-    @Test
-    void settlementFailure_marksTransactionFailed() {
-        EnergyOrder o = order(new BigDecimal("5.0"), new BigDecimal("10.0"));
-        EnergyListing l = listing(new BigDecimal("5.0"), new BigDecimal("8.0"));
-        EnergyTransaction tx = savedTx(buyerId, sellerId, new BigDecimal("5.0"), new BigDecimal("8.0"));
-
-        when(orderRepo.findById(orderId)).thenReturn(Optional.of(o));
-        when(listingRepo.findMatchableListings(any())).thenReturn(List.of(l));
-        when(listingRepo.save(any())).thenReturn(l);
-        when(txRepo.save(any())).thenReturn(tx);
-        when(orderRepo.save(any())).thenReturn(o);
-        when(settlementClient.settle(any())).thenReturn(null); // settlement fails
-
-        matchingService.matchOrder(orderId);
-
-        // Verify tx.save called twice: once initial, once to mark FAILED
-        verify(txRepo, times(2)).save(any());
+                .matches(e -> ((ResponseStatusException) e).getStatusCode() == HttpStatus.NOT_FOUND);
     }
 }

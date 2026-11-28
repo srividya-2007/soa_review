@@ -48,6 +48,7 @@ public class TelemetryReading {
 
     // ── Getters & Setters ────────────────────────────────────────────────────
     public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
     public UUID getProsumerId() { return prosumerId; }
     public void setProsumerId(UUID prosumerId) { this.prosumerId = prosumerId; }
     public BigDecimal getGeneratedKwh() { return generatedKwh; }

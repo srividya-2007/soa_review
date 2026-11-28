@@ -60,6 +60,7 @@ public class EnergyOrder {
 
     // ── Getters & Setters ────────────────────────────────────────────────────
     public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
     public UUID getBuyerId() { return buyerId; }
     public void setBuyerId(UUID buyerId) { this.buyerId = buyerId; }
     public BigDecimal getRequestedEnergyKwh() { return requestedEnergyKwh; }

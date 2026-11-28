@@ -37,6 +37,7 @@ public class LedgerEntry {
 
     // ── Getters & Setters ────────────────────────────────────────────────────
     public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
     public UUID getSettlementId() { return settlementId; }
     public void setSettlementId(UUID settlementId) { this.settlementId = settlementId; }
     public String getTransactionHash() { return transactionHash; }

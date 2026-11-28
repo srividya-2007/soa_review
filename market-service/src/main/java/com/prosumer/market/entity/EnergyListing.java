@@ -65,6 +65,7 @@ public class EnergyListing {
 
     // ── Getters & Setters ────────────────────────────────────────────────────
     public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
     public UUID getSellerId() { return sellerId; }
     public void setSellerId(UUID sellerId) { this.sellerId = sellerId; }
     public BigDecimal getEnergyAmountKwh() { return energyAmountKwh; }
