@@ -6,16 +6,17 @@ A fully functional peer-to-peer renewable energy marketplace where **prosumers**
 
 ---
 
-## 🚀 Live Deployment (AWS EC2)
+## 🚀 Live Deployment (Vercel + AWS EC2)
 
 | Service | URL |
 |---|---|
-| 🌐 **Frontend (Live)** | http://13.218.213.191:5173 |
-| 🔍 **Eureka Dashboard** | http://13.218.213.191:8761 |
-| 🔗 **API Gateway** | http://13.218.213.191:8080/actuator/health |
-| 📋 **Auth Swagger UI** | http://13.218.213.191:8081/swagger-ui/index.html |
-| 📋 **Market Swagger UI** | http://13.218.213.191:8083/swagger-ui/index.html |
-| 📋 **Settlement Swagger UI** | http://13.218.213.191:8084/swagger-ui/index.html |
+| 🌐 **Frontend (Vercel — Permanent)** | https://soa-review.vercel.app |
+| 🌐 **Frontend (AWS EC2)** | http://3.95.75.171:5173 |
+| 🔍 **Eureka Dashboard** | http://3.95.75.171:8761 |
+| 🔗 **API Gateway** | http://3.95.75.171:8080/actuator/health |
+| 📋 **Auth Swagger UI** | http://3.95.75.171:8081/swagger-ui/index.html |
+| 📋 **Market Swagger UI** | http://3.95.75.171:8083/swagger-ui/index.html |
+| 📋 **Settlement Swagger UI** | http://3.95.75.171:8084/swagger-ui/index.html |
 
 > **Cloud Infrastructure:** AWS EC2 `t3.large`, Ubuntu 22.04, 25 GiB — 9 Docker containers orchestrated via Docker Compose
 > 
