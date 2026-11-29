@@ -1,8 +1,38 @@
-# EcoGrid — Decentralized Renewable Energy P2P Trading Platform
+# ProsumeX — Decentralized Renewable Energy P2P Trading Platform
 
-> **ProsumeX** (project internal name) · Spring Boot Microservices + React 18 + PostgreSQL
+> **ProsumeX** · Spring Boot Microservices + React 18 + PostgreSQL | KL University SOA Final Review 2026
 
 A fully functional peer-to-peer renewable energy marketplace where **prosumers** list surplus solar/wind energy for sale, **consumers** purchase it at fair prices, and every trade is recorded in a **tamper-evident SHA-256 hash-chain ledger**.
+
+---
+
+## 🚀 Live Deployment (AWS EC2)
+
+| Service | URL |
+|---|---|
+| 🌐 **Frontend (Live)** | http://13.218.213.191:5173 |
+| 🔍 **Eureka Dashboard** | http://13.218.213.191:8761 |
+| 🔗 **API Gateway** | http://13.218.213.191:8080/actuator/health |
+| 📋 **Auth Swagger UI** | http://13.218.213.191:8081/swagger-ui/index.html |
+| 📋 **Market Swagger UI** | http://13.218.213.191:8083/swagger-ui/index.html |
+| 📋 **Settlement Swagger UI** | http://13.218.213.191:8084/swagger-ui/index.html |
+
+> **Cloud Infrastructure:** AWS EC2 `t3.large`, Ubuntu 22.04, 25 GiB — 9 Docker containers orchestrated via Docker Compose
+> 
+> **GitHub Repository:** https://github.com/srividya-2007/soa_review
+
+---
+
+## 🏆 Review Summary (KL University SOA Review 2 & Final Review)
+
+| Metric | Implementation |
+|---|---|
+| Microservice Architecture | 6 services + Eureka discovery + API Gateway |
+| JWT Authentication | HS384 tokens, role-based access, token validation endpoint |
+| 2FA OTP Login | OTP sent via email, 5-min TTL, single-use |
+| Cloud Deployment | AWS EC2 + Docker Compose (9 containers) |
+| Unit Testing | JUnit 5 + Mockito + AssertJ — 5 service test suites |
+| P2P Trading | Listings → Orders → Matching → Settlement → Ledger |
 
 ---
 
